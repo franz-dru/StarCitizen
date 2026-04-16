@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SC Scan Identifier</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: #eaf7ff;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(64, 145, 255, 0.25), transparent 22%),
+        radial-gradient(circle at 80% 30%, rgba(0, 255, 204, 0.12), transparent 18%),
+        radial-gradient(circle at 70% 75%, rgba(255, 183, 77, 0.14), transparent 20%),
+        linear-gradient(180deg, rgba(4, 10, 24, 0.75), rgba(2, 6, 18, 0.92)),
+        url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1600&q=80') center center / cover no-repeat;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle, rgba(255,255,255,0.95) 0 1px, transparent 1.5px) 0 0 / 120px 120px,
+        radial-gradient(circle, rgba(255,255,255,0.65) 0 1px, transparent 1.5px) 40px 70px / 180px 180px,
+        radial-gradient(circle, rgba(122, 201, 255, 0.5) 0 1px, transparent 1.5px) 10px 20px / 240px 240px;
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    .panel {
+      width: min(92vw, 560px);
+      padding: 32px;
+      border: 1px solid rgba(127, 219, 255, 0.22);
+      border-radius: 24px;
+      background: rgba(7, 17, 34, 0.72);
+      backdrop-filter: blur(12px);
+      box-shadow:
+        0 0 0 1px rgba(116, 217, 255, 0.08) inset,
+        0 12px 40px rgba(0, 0, 0, 0.45),
+        0 0 40px rgba(58, 168, 255, 0.12);
+    }
+
+    .title {
+      margin: 0 0 18px;
+      text-align: center;
+      font-size: clamp(1.4rem, 2vw, 2rem);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9ee7ff;
+      text-shadow: 0 0 14px rgba(87, 210, 255, 0.35);
+    }
+
+    .form {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    input {
+      flex: 1 1 260px;
+      min-width: 0;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(135, 215, 255, 0.24);
+      background: rgba(4, 12, 24, 0.78);
+      color: #f4fbff;
+      font-size: 1.05rem;
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    input::placeholder {
+      color: rgba(207, 235, 255, 0.45);
+    }
+
+    input:focus {
+      border-color: rgba(103, 231, 255, 0.8);
+      box-shadow: 0 0 0 4px rgba(55, 171, 255, 0.14);
+    }
+
+    button {
+      padding: 16px 22px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #38bdf8, #22d3ee);
+      color: #03111c;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      box-shadow: 0 10px 24px rgba(34, 211, 238, 0.28);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .result {
+      margin-top: 18px;
+      min-height: 64px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(135, 215, 255, 0.16);
+      background: rgba(3, 10, 22, 0.66);
+      display: flex;
+      align-items: center;
+      font-size: 1.05rem;
+      color: #dff8ff;
+      line-height: 1.5;
+    }
+
+    .placeholder {
+      color: rgba(223, 248, 255, 0.48);
+    }
+
+    .ok { color: #bfffd7; }
+    .error { color: #ffd0d0; }
+
+    @media (max-width: 560px) {
+      .panel { padding: 22px; }
+      .form { flex-direction: column; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1 class="title">Scan Identifier</h1>
+
+    <div class="form">
+      <input id="scanInput" type="text" inputmode="numeric" placeholder="Entrez une valeur de scan" />
+      <button id="validateBtn">Valider</button>
+    </div>
+
+    <div id="result" class="result">
+      <span class="placeholder">En attente d'une signature minérale...</span>
+    </div>
+  </main>
+
+  <script>
+    const scanMap = {
+      3170: ["Legendary", "Quantainium", 1],
+      6340: ["Legendary", "Quantainium", 2],
+      3185: ["Legendary", "Stileron", 1],
+      6370: ["Legendary", "Stileron", 2],
+      3200: ["Legendary", "Savrilium", 1],
+      6400: ["Legendary", "Savrilium", 2],
+
+      3370: ["Epic", "Ouratite", 1],
+      6740: ["Epic", "Ouratite", 2],
+      10110: ["Epic", "Ouratite", 3],
+      3385: ["Epic", "Riccite", 1],
+      6770: ["Epic", "Riccite", 2],
+      10155: ["Epic", "Riccite", 3],
+      3400: ["Epic", "Lindinium", 1],
+      6800: ["Epic", "Lindinium", 2],
+      10200: ["Epic", "Lindinium", 3],
+
+      3540: ["Rare", "Beryl", 1],
+      7080: ["Rare", "Beryl", 2],
+      10620: ["Rare", "Beryl", 3],
+      14160: ["Rare", "Beryl", 4],
+      3555: ["Rare", "Taranite", 1],
+      7110: ["Rare", "Taranite", 2],
+      10665: ["Rare", "Taranite", 3],
+      14220: ["Rare", "Taranite", 4],
+      3570: ["Rare", "Borase", 1],
+      7140: ["Rare", "Borase", 2],
+      10710: ["Rare", "Borase", 3],
+      14280: ["Rare", "Borase", 4],
+      3585: ["Rare", "Gold", 1],
+      7170: ["Rare", "Gold", 2],
+      10755: ["Rare", "Gold", 3],
+      14340: ["Rare", "Gold", 4],
+      3600: ["Rare", "Bexalite", 1],
+      7200: ["Rare", "Bexalite", 2],
+      10800: ["Rare", "Bexalite", 3],
+      14400: ["Rare", "Bexalite", 4],
+
+      3825: ["Uncommon", "Laranite", 1],
+      7650: ["Uncommon", "Laranite", 2],
+      11475: ["Uncommon", "Laranite", 3],
+      15300: ["Uncommon", "Laranite", 4],
+      19125: ["Uncommon", "Laranite", 5],
+      3840: ["Uncommon", "Astatine", 1],
+      7680: ["Uncommon", "Astatine", 2],
+      11520: ["Uncommon", "Astatine", 3],
+      15360: ["Uncommon", "Astatine", 4],
+      19200: ["Uncommon", "Astatine", 5],
+      3855: ["Uncommon", "Titanium", 1],
+      7710: ["Uncommon", "Titanium", 2],
+      11565: ["Uncommon", "Titanium", 3],
+      15420: ["Uncommon", "Titanium", 4],
+      19275: ["Uncommon", "Titanium", 5],
+      3870: ["Uncommon", "Tungsten", 1],
+      7740: ["Uncommon", "Tungsten", 2],
+      11610: ["Uncommon", "Tungsten", 3],
+      15480: ["Uncommon", "Tungsten", 4],
+      19350: ["Uncommon", "Tungsten", 5],
+      3885: ["Uncommon", "Agricium", 1],
+      7770: ["Uncommon", "Agricium", 2],
+      11655: ["Uncommon", "Agricium", 3],
+      15540: ["Uncommon", "Agricium", 4],
+      19425: ["Uncommon", "Agricium", 5],
+      3900: ["Uncommon", "Torite", 1],
+      7800: ["Uncommon", "Torite", 2],
+      11700: ["Uncommon", "Torite", 3],
+      15600: ["Uncommon", "Torite", 4],
+      19500: ["Uncommon", "Torite", 5],
+
+      4180: ["Common", "Hephaestanite", 1],
+      8360: ["Common", "Hephaestanite", 2],
+      12540: ["Common", "Hephaestanite", 3],
+      16720: ["Common", "Hephaestanite", 4],
+      20900: ["Common", "Hephaestanite", 5],
+      25080: ["Common", "Hephaestanite", 6],
+      4195: ["Common", "Tin", 1],
+      8390: ["Common", "Tin", 2],
+      12585: ["Common", "Tin", 3],
+      16780: ["Common", "Tin", 4],
+      20975: ["Common", "Tin", 5],
+      25170: ["Common", "Tin", 6],
+      4210: ["Common", "Quartz", 1],
+      8420: ["Common", "Quartz", 2],
+      12630: ["Common", "Quartz", 3],
+      16840: ["Common", "Quartz", 4],
+      21050: ["Common", "Quartz", 5],
+      25260: ["Common", "Quartz", 6],
+      4225: ["Common", "Corundum", 1],
+      8450: ["Common", "Corundum", 2],
+      12675: ["Common", "Corundum", 3],
+      16900: ["Common", "Corundum", 4],
+      21125: ["Common", "Corundum", 5],
+      25350: ["Common", "Corundum", 6],
+      4240: ["Common", "Copper", 1],
+      8480: ["Common", "Copper", 2],
+      12720: ["Common", "Copper", 3],
+      16960: ["Common", "Copper", 4],
+      21200: ["Common", "Copper", 5],
+      25440: ["Common", "Copper", 6],
+      4255: ["Common", "Silicon", 1],
+      8510: ["Common", "Silicon", 2],
+      12765: ["Common", "Silicon", 3],
+      17020: ["Common", "Silicon", 4],
+      21275: ["Common", "Silicon", 5],
+      25530: ["Common", "Silicon", 6],
+      4270: ["Common", "Iron", 1],
+      8540: ["Common", "Iron", 2],
+      12810: ["Common", "Iron", 3],
+      17080: ["Common", "Iron", 4],
+      21350: ["Common", "Iron", 5],
+      25620: ["Common", "Iron", 6],
+      4285: ["Common", "Aluminium", 1],
+      8570: ["Common", "Aluminium", 2],
+      12855: ["Common", "Aluminium", 3],
+      17140: ["Common", "Aluminium", 4],
+      21425: ["Common", "Aluminium", 5],
+      25710: ["Common", "Aluminium", 6],
+      4300: ["Common", "Ice", 1],
+      8600: ["Common", "Ice", 2],
+      12900: ["Common", "Ice", 3],
+      17200: ["Common", "Ice", 4],
+      21500: ["Common", "Ice", 5],
+      25800: ["Common", "Ice", 6]
+    };
+
+    const input = document.getElementById('scanInput');
+    const button = document.getElementById('validateBtn');
+    const result = document.getElementById('result');
+
+    function identifyScan() {
+      const value = input.value.trim();
+
+      if (!/^\d+$/.test(value)) {
+        result.innerHTML = '<span class="error">Veuillez entrer un nombre valide.</span>';
+        return;
+      }
+
+      const found = scanMap[value];
+
+      if (!found) {
+        result.innerHTML = '<span class="error">Signature inconnue.</span>';
+        return;
+      }
+
+      const [rarity, mineral, rank] = found;
+      result.innerHTML = `<span class="ok">${rarity} - ${mineral} - Rang ${rank}</span>`;
+    }
+
+    button.addEventListener('click', identifyScan);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') identifyScan();
+    });
+  </script>
+</body>
+</html>
